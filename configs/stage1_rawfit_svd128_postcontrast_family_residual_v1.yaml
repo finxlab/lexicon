@@ -1,0 +1,15 @@
+# Canonical SP500 Stage 1: fit SVD on raw language views, then apply the
+# post-projection family contrast/residual construction.
+stage1:
+  model_name: FinLang/finance-embeddings-investopedia
+  train_data: dataset/data/US/sp500_20_h5_dl2_train.pkl
+  out: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1/embeddings.pt
+  device: null
+  projection_dim: 128
+  max_observations: 100000
+  seed: 42
+  encoder_mode: frozen
+  svd_fit_basis: raw
+  family_identity_strength: 0.4
+  # Preserve the selected frozen artifact and its full validation manifest.
+  allow_failed_validation: true

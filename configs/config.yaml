@@ -1,0 +1,133 @@
+# Canonical SP500 LEXICON R&R configuration.
+# Main Stage 1: raw-fit SVD128 followed by family contrast/residual projection.
+
+stage1:
+  model_name: FinLang/finance-embeddings-investopedia
+  train_data: dataset/data/US/sp500_20_h5_dl2_train.pkl
+  out: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1/embeddings.pt
+  device: null
+  projection_dim: 128
+  max_observations: 100000
+  seed: 42
+  encoder_mode: frozen
+  svd_fit_basis: raw
+  family_identity_strength: 0.4
+  state_tail_fraction: 0.20
+  allow_failed_validation: true
+
+model:
+  name: lexicon_stage2
+  input_dim: 158
+  seq_len: 20
+  d_h: 128
+  k_factors: 128
+  target_horizon: 4
+  use_revin: false # Alpha158 is already train-fitted robust-normalized by Qlib
+  codebook_type: language_ot
+  concept_space: stage1
+  concept_control: none
+  concept_control_seed: 42
+  concept_embeddings_trainable: false
+  use_semantic_adapter: false
+  detach_adapter_for_pred: true
+  use_residual_moe: true
+  learn_marginal: true
+  concept_embeddings_path: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1/embeddings.pt
+  concept_embeddings_dir: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1
+  grounding_mode: family_contrastive
+  state_tail_fraction: 0.20
+  exposure_type: cs_zscore_cosine
+  exposure_source: anchor
+  # Historical option name; the current head is Linear-GELU-Linear (an MLP).
+  factor_signal_source: cls_linear
+  use_ot_mass_in_score: false
+  score_aggregation: sqrt_k
+  exposure_eps: 0.000001
+
+  dlinear:
+    kernel_size: 5
+    d_model: 128
+    pred_len: null # null keeps the DLinear output length equal to seq_len
+    individual: false # shared temporal weights across Alpha158 features, as in PRISM-VQ
+
+  xs:
+    layers: 1
+    n_heads: 4
+    ffn_hidden: 512
+    dropout: 0.1
+
+  residual_moe:
+    num_experts: 8
+    top_k: 4
+    noisy_gating: true
+    hidden: 512
+    dropout: 0.1
+    residual_type: moe
+
+  sinkhorn_iter: 30
+  ot_tau: 0.07
+  codebook_affinity: cosine_query
+  affinity_tau: 1.0 # cosine_query affinity temperature; used together with ot_tau
+  attn_tau: 0.5
+  floor_mass: 0.08
+  residual_max_scale: 0.03
+
+loss:
+  pred_loss: mse
+  pred_std_min: 0.000001 # normalized_mse fails explicitly below this CS std
+  lambda_pred: 1.0
+  lambda_sem: 0.0
+  lambda_ground: 0.1
+  lambda_res: 0.0005
+  lambda_route: 0.001
+  rank_margin: 0.0005
+  lam_rank: 1.0
+  lam_mse: 0.3
+
+train:
+  seed: 1
+  use_wandb: false
+  wandb_project: LEXICON-RnR
+  run_tag: main_rawfit_v1_sp500_k128_g01_moe8x4
+  device: cuda
+  deterministic: true
+  cudnn_benchmark: false
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  gpu_counts: 1
+  precision: 32
+  num_workers: 4
+  log_rnr_diagnostics: false # final valid/test export still computes paper-facing diagnostics
+  gradient_clip_val: 1
+  save_dir: checkpoints
+  save_final_artifacts: true
+  test_eval_interval: 0
+  evaluate_test_after_fit: true
+  export_val_loss_checkpoint: true
+  export_val_pred_checkpoint: false
+  export_val_ric_checkpoint: false
+  epochs: 50
+  early_stopping:
+    monitor: val_loss
+    patience: 8
+    verbose: true
+    mode: min
+    min_delta: 0.0001
+
+data:
+  universe: sp500
+  data_path: dataset/data
+  window_size: 20
+  pred_horizon: 5
+  step: 1
+  train_period: ["2009-01-01", "2019-12-31"]
+  valid_period: ["2020-01-01", "2021-12-31"]
+  test_period: ["2022-01-01", "2024-12-31"]
+
+eval:
+  proxy_returns_path: null
+  proxy_lag: -1
+  realized_returns_path: null
+  realized_return_col: return
+  open_cost: 0.0005
+  close_cost: 0.0015

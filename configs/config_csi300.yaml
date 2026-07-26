@@ -1,0 +1,27 @@
+# Canonical CSI300 LEXICON configuration. Inherit shared architecture/training
+# values from the SP500 main and override only the market-specific recipe.
+defaults:
+  - config
+  - _self_
+
+stage1:
+  train_data: dataset/data/CN/csi300_20_h5_dl2_train.pkl
+  out: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1_csi300/embeddings.pt
+
+model:
+  k_factors: 512
+  concept_embeddings_path: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1_csi300/embeddings.pt
+  concept_embeddings_dir: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1_csi300
+  residual_moe:
+    num_experts: 2
+    top_k: 1
+
+loss:
+  lambda_ground: 0.05
+
+train:
+  seed: 1
+  run_tag: main_rawfit_v1_csi300_k512_g005_moe2x1
+
+data:
+  universe: csi300

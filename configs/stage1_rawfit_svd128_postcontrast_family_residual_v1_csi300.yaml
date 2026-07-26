@@ -1,0 +1,15 @@
+# Canonical CSI300 Stage 1 using the selected raw-fit SVD128/post-contrast recipe.
+# Hyperparameters match SP500; only the validation market and output path differ.
+stage1:
+  model_name: FinLang/finance-embeddings-investopedia
+  train_data: dataset/data/CN/csi300_20_h5_dl2_train.pkl
+  out: dataset/embeddings/stage1_rawfit_svd128_postcontrast_family_residual_v1_csi300/embeddings.pt
+  device: null
+  projection_dim: 128
+  max_observations: 100000
+  seed: 42
+  encoder_mode: frozen
+  svd_fit_basis: raw
+  family_identity_strength: 0.4
+  # Match the SP500 artifact policy while retaining the full validation manifest.
+  allow_failed_validation: true
