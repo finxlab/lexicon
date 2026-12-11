@@ -1,6 +1,8 @@
-# LEXICON: Making Factors Talk with Language-Grounded Anchors in Stock Return Prediction
+# 📘 LEXICON: Making Factors Talk with Language-Grounded Anchors in Stock Return Prediction
 
-Code accompanying our ACM SIGKDD submission.
+Official code for the paper accepted at **KDD 2027**.
+
+Namhyoung Kim, Jiwon Park, Yosep Na, and Jae Wook Song
 
 ## Overview
 
@@ -45,13 +47,14 @@ python main.py data.universe=csi300 model.k_factors=512 loss.lambda_ground=0.05
 
 Released under the MIT License. See [LICENSE](LICENSE).
 
-## Citation
+## 📚 Citation
 
 ```bibtex
-@inproceedings{lexicon2026,
-  title     = {LEXICON: Making Factors Talk with Language-Grounded Anchors in Stock Return Prediction},
-  author    = {Anonymous Author(s)},
-  booktitle = {Submission under double-blind review at ACM SIGKDD},
-  year      = {2026}
+@inproceedings{kim2027lexicon,
+  author    = {Kim, Namhyoung and Park, Jiwon and Na, Yosep and Song, Jae Wook},
+  title     = {{LEXICON}: Making Factors Talk with Language-Grounded Anchors in Stock Return Prediction},
+  booktitle = {ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD 2027)},
+  year      = {2027},
+  note      = {To appear}
 }
 ```
