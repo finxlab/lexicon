@@ -26,21 +26,19 @@ from utils.run_name import build_run_name
 
 torch.set_float32_matmul_precision("high")
 
-# OmegaConf resolver 등록
-OmegaConf.register_new_resolver("half", lambda x: int(x) // 2, replace=True)
 
 def _build_run_name(cfg: DictConfig, include_seed: bool = True) -> str:
-    """LEXICON joint run name 생성."""
+    """Run name for one seed."""
     return build_run_name(cfg, prefix="lex", include_seed=include_seed)
 
 
 def _build_run_group_name(cfg: DictConfig) -> str:
-    """Seed를 제외한 run group name."""
+    """Run group name: the run name without the seed."""
     return _build_run_name(cfg, include_seed=False)
 
 
 def _build_callbacks(cfg: DictConfig, run_name: str) -> list[Callback]:
-    """Checkpoint, EarlyStopping 등 콜백 생성."""
+    """Checkpoint and early-stopping callbacks."""
     checkpoint_dir = Path(get_root_dir()) / cfg.train.save_dir
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
 
@@ -97,7 +95,7 @@ def _build_callbacks(cfg: DictConfig, run_name: str) -> list[Callback]:
 
 
 def _build_wandb_logger(cfg: DictConfig, run_name: str) -> WandbLogger:
-    """WandB 로거 생성."""
+    """W&B logger."""
     project = cfg.train.get("wandb_project", "LEXICON-new-sweep")
     logger_cfg = {
         "_target_": "pytorch_lightning.loggers.wandb.WandbLogger",
@@ -134,12 +132,10 @@ def _save_explanation_artifacts(run_dir: Path, split: str, module: LEXICONTraine
 
 
 def _get_universe_info(universe: str) -> tuple[str, str]:
-    """Universe에 따른 region_code와 prefix 반환."""
+    """Return (region_code, file_prefix) for a universe."""
     universe_map = {
         "csi300": ("CN", "csi300"),
-        "csi500": ("CN", "csi500"),
         "sp500": ("US", "sp500"),
-        "nasdaq": ("US", "nasdaq"),
     }
     if universe not in universe_map:
         raise ValueError(f"Invalid universe: {universe}")
@@ -147,7 +143,7 @@ def _get_universe_info(universe: str) -> tuple[str, str]:
 
 
 def _prepare_dataset(cfg: DictConfig, region_code: str, universe_prefix: str):
-    """Pickle 파일에서 데이터 로드."""
+    """Load the splits built by dataset/get_dataset.py."""
     data_path = Path(to_absolute_path(cfg.data.data_path))
     pred_horizon = cfg.data.pred_horizon
     window_size = cfg.data.window_size
@@ -162,7 +158,9 @@ def _prepare_dataset(cfg: DictConfig, region_code: str, universe_prefix: str):
     if missing:
         missing_train = [str(expected_files["train"]), str(expected_files["valid"])]
         if any(p in missing for p in missing_train):
-            raise FileNotFoundError(f"필요한 pickle 파일이 없습니다: {', '.join(missing)}")
+            raise FileNotFoundError(
+                f"Missing dataset files: {', '.join(missing)}. See dataset/readme.md to build them."
+            )
 
     print(f"========== Loading data from: {data_path} ==========")
     train_data = pickle.load(open(expected_files["train"], "rb"))
@@ -189,7 +187,7 @@ def _save_resolved_config(cfg: DictConfig, run_root: Path) -> Path:
 
 
 def train_joint(cfg: DictConfig, train_loader, valid_loader, test_loader, num_batches: int):
-    """Joint 학습 실행."""
+    """Train and return the best checkpoint path."""
     run_name = _build_run_name(cfg)
     run_group = _build_run_group_name(cfg)
     seed = cfg.train.get("seed", 42)
@@ -351,11 +349,11 @@ def train_joint(cfg: DictConfig, train_loader, valid_loader, test_loader, num_ba
 
 @hydra.main(version_base="1.3", config_path="configs", config_name="config")
 def main(cfg: DictConfig) -> None:
-    # Config 고정
+    # Freeze the resolved config
     frozen_cfg = OmegaConf.create(OmegaConf.to_container(cfg, resolve=True))
     OmegaConf.set_readonly(frozen_cfg, True)
 
-    # Seed 설정
+    # Seeding
     seed = frozen_cfg.train.get("seed", 42)
     seed_everything(seed)
     pl.seed_everything(seed, workers=True)
@@ -367,15 +365,15 @@ def main(cfg: DictConfig) -> None:
         torch.backends.cudnn.deterministic = False
         torch.backends.cudnn.benchmark = bool(frozen_cfg.train.get("cudnn_benchmark", True))
 
-    # Universe 정보
+    # Universe
     universe = frozen_cfg.data.universe
     region_code, universe_prefix = _get_universe_info(universe)
     print(f"Region: {region_code}, Universe: {universe}")
 
-    # 데이터 로드
+    # Data
     train_data, valid_data, test_data = _prepare_dataset(frozen_cfg, region_code, universe_prefix)
 
-    # DataLoader 생성
+    # Data loaders
     num_workers = frozen_cfg.train.num_workers
     train_loader, num_batches = init_data_loader(train_data, shuffle=True, num_workers=num_workers)
     valid_loader, _ = init_data_loader(valid_data, shuffle=False, num_workers=num_workers)
@@ -385,7 +383,7 @@ def main(cfg: DictConfig) -> None:
 
     print(f"Train batches per epoch: {num_batches}")
 
-    # 학습
+    # Train
     best_ckpt = train_joint(frozen_cfg, train_loader, valid_loader, test_loader, num_batches)
     print(f"Best checkpoint: {best_ckpt}")
 

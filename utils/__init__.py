@@ -1,9 +1,4 @@
-"""Shared runtime helpers for the LEXICON entry points.
-
-Only symbols used by the current Stage 1 / Stage 2 pipeline live here.
-Unused v14-era helpers (argument parser, masking, wandb plotting, custom
-schedulers, ...) were moved to legacy/utils_v14/.
-"""
+"""Shared runtime helpers for the LEXICON entry points."""
 import os
 import random
 from pathlib import Path
@@ -11,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from utils.eval_metrics import Cal_IC_IR, RankIC, calc_ic, run_inference
+from utils.eval_metrics import Cal_IC_IR, calc_ic
 
 
 def freeze(model):

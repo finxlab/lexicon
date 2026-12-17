@@ -1,6 +1,3 @@
-qlib_init:
-  provider_uri: "workspace/DVQ-DFM/qlib/qlib_data/us_data"
-  region: us
 market: &market sp500
 benchmark: &benchmark ^gspc
 

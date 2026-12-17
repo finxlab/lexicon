@@ -14,7 +14,6 @@ from qlib.data.dataset import DataHandlerLP, TSDatasetH
 REPO = Path(__file__).resolve().parents[1]
 UNIVERSE_CONFIG = {
     "csi300": ("CN", REG_CN, "~/.qlib/qlib_data/cn_data", "2024_csi300.yaml"),
-    "csi500": ("CN", REG_CN, "~/.qlib/qlib_data/cn_data", "2024_csi500.yaml"),
     "sp500": ("US", REG_US, "~/.qlib/qlib_data/us_data", "2024_sp500.yaml"),
 }
 
